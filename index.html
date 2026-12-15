@@ -1,85 +1,43 @@
 <!DOCTYPE html>
 <html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Новогоднее поздравление</title>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Новогоднее голосовое поздравление</title>
     <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
-            color: white;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            height: 100vh;
-            margin: 0;
-            padding: 20px;
-            text-align: center;
-        }
-        .card {
-            background: rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(10px);
-            padding: 30px 20px;
-            border-radius: 20px;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            max-width: 400px;
-            width: 100%;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-        }
-        h1 { font-size: 24px; margin-bottom: 10px; color: #ffd700; }
-        p { font-size: 16px; margin-bottom: 20px; opacity: 0.9; }
-        input {
-            width: 85%;
-            padding: 14px;
-            border-radius: 10px;
-            border: none;
-            font-size: 16px;
-            margin-bottom: 15px;
-            text-align: center;
-        }
-        button {
-            background: #d42426;
-            color: white;
-            border: none;
-            padding: 15px 30px;
-            font-size: 16px;
-            font-weight: bold;
-            border-radius: 10px;
-            cursor: pointer;
-            width: 92%;
-            transition: 0.2s;
-        }
-        button:disabled { background: #666; cursor: not-allowed; }
-        #status { margin-top: 15px; font-size: 14px; color: #ffd700; min-height: 20px; }
-        audio { margin-top: 15px; width: 92%; display: none; }
+      body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; max-width: 600px; margin: 40px auto; padding: 0 16px; }
+      .controls { margin-bottom: 20px; }
+      input[type="text"] { width: 100%; padding: 12px; font-size: 16px; box-sizing: border-box; margin-bottom: 10px; }
+      button { padding: 12px 24px; font-size: 16px; cursor: pointer; }
+      #status { margin-top: 15px; min-height: 24px; color: #333; }
+      audio { width: 100%; margin-top: 20px; display: none; }
     </style>
-</head>
-<body>
+  </head>
+  <body>
+    <h1>🎄 Новогоднее поздравление голосом</h1>
 
-<div class="card">
-    <h1>🎄 С Наступающим!</h1>
-    <p>Введите ваше имя, чтобы услышать персональное поздравление</p>
-    <input type="text" id="guestName" placeholder="Например: Александр" maxlength="40" required>
-    <button id="playBtn" onclick="generateGreeting()">Слушать поздравление</button>
+    <div class="controls">
+      <label for="guestName">Ваше имя:</label>
+      <input type="text" id="guestName" placeholder="Введите имя" />
+      <button id="playBtn">Создать и проиграть поздравление</button>
+    </div>
+
     <div id="status"></div>
     <audio id="audioPlayer" controls></audio>
-</div>
 
-<script>
-    const API_KEY = "sk_live_FJl82Io6ErmlQqOx64oJwknJ3BG6Q9oB";
-    const VOICE_ID = "5cf18250-1bbe-4b55-9ee7-5d1881d97148";
+    <script>
+      const PROXY_URL = "https://yellow-hat-28bf.denisvereschak1983.workers.dev/";
+      const VOICE_ID = "5cf18250-1bbe-4b55-9ee7-5d1881d97148";
 
-    async function generateGreeting() {
+      async function generateGreeting() {
         const name = document.getElementById('guestName').value.trim();
         const btn = document.getElementById('playBtn');
         const status = document.getElementById('status');
         const audioPlayer = document.getElementById('audioPlayer');
 
         if (!name) {
-            status.innerText = "Пожалуйста, введите ваше имя!";
-            return;
+          status.innerText = "Пожалуйста, введите ваше имя!";
+          return;
         }
 
         btn.disabled = true;
@@ -89,44 +47,47 @@
         const text = `${name}! Сердечно поздравляю с наступающим Новым годом! Желаю крепкого здоровья, больших успехов в делах и благополучия вам и вашим близким. С праздником!`;
 
         try {
-            const response = await fetch("https://genvoice.ru", {
-                method: "POST",
-                headers: {
-                    "Authorization": `Bearer ${API_KEY}`,
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    text: text,
-                    voice_id: VOICE_ID,
-                    output_format: "mp3_44100_64",
-                    speed: 1.0
-                })
+          const response = await fetch(PROXY_URL, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              text: text,
+              voice_id: VOICE_ID,
+              output_format: "mp3_44100_64",
+              speed: 1.0
+            })
+          });
+
+          if (!response.ok) {
+            const errText = await response.text();
+            throw new Error(`Код ${response.status}: ${errText}`);
+          }
+
+          const blob = await response.blob();
+          const url = URL.createObjectURL(blob);
+
+          audioPlayer.src = url;
+          audioPlayer.style.display = "block";
+          status.innerText = "🔊 Включите звук на телефоне!";
+
+          // Автовоспроизведение часто блокируется браузером — это нормально
+          const playPromise = audioPlayer.play();
+          if (playPromise !== undefined) {
+            playPromise.catch(error => {
+              status.innerText = "▶️ Нажмите Play на плеере ниже";
             });
-
-            if (!response.ok) {
-                const errText = await response.text();
-                throw new Error(`Код ${response.status}: ${errText}`);
-            }
-
-            const blob = await response.blob();
-            const url = URL.createObjectURL(blob);
-            
-            audioPlayer.src = url;
-            audioPlayer.style.display = "block";
-            status.innerText = "🔊 Включите звук на телефоне!";
-            
-            audioPlayer.play().catch(() => {
-                status.innerText = "▶️ Нажмите Play на плеере ниже";
-            });
-
+          }
         } catch (error) {
-            status.innerText = "❌ " + error.message;
-            console.error(error);
+          status.innerText = "❌ " + error.message;
+          console.error(error);
         } finally {
-            btn.disabled = false;
+          btn.disabled = false;
         }
-    }
-</script>
+      }
 
-</body>
+      document.getElementById('playBtn').addEventListener('click', generateGreeting);
+    </script>
+  </body>
 </html>
