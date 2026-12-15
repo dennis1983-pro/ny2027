@@ -120,8 +120,44 @@ html
             });
 
         } catch (error) {
-            status.innerText = "❌ Не удалось загрузить. Попробуйте ещё раз.";
+                    try {
+            const response = await fetch("https://genvoice.ru", {
+                method: "POST",
+                headers: {
+                    "Authorization": `Bearer ${API_KEY}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    text: text,
+                    voice_id: VOICE_ID,
+                    output_format: "mp3_44100_64",
+                    speed: 1.0
+                })
+            });
+
+            if (!response.ok) {
+                const errText = await response.text();
+                throw new Error(`Код ${response.status}: ${errText}`);
+            }
+
+            const blob = await response.blob();
+            const url = URL.createObjectURL(blob);
+            
+            audioPlayer.src = url;
+            audioPlayer.style.display = "block";
+            status.innerText = "🔊 Включите звук на телефоне!";
+            
+            audioPlayer.play().catch(() => {
+                status.innerText = "▶️ Нажмите Play на плеере ниже";
+            });
+
+        } catch (error) {
+            status.innerText = "❌ " + error.message;
             console.error(error);
+        } finally {
+            btn.disabled = false;
+        }
+
         } finally {
             btn.disabled = false;
         }
